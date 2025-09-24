@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String     @id @default(cuid())
+  email     String     @unique
+  name      String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  campaigns Campaign[]
+  leads     Lead[] // A user owns their leads
+}
+
+// A Campaign is a high-level plan owned by a user.
+model Campaign {
+  id           String         @id @default(cuid())
+  name         String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  userId       String
+  user         User           @relation(fields: [userId], references: [id])
+  // A campaign has a sequence of steps (emails)
+  sequence     SequenceStep[]
+  // A campaign has many leads through the CampaignLead join table
+  campaignLeads CampaignLead[]
+}
+
+// A Lead is a contact, independent of any campaign.
+model Lead {
+  id        String         @id @default(cuid())
+  email     String         @unique
+  name      String?
+  company   String?
+  notes     String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  userId    String // The user who owns this lead
+  user      User           @relation(fields: [userId], references: [id])
+  // A lead can be in many campaigns through the CampaignLead join table
+  campaigns CampaignLead[]
+}
+
+// This is the JOIN TABLE between Campaign and Lead.
+// It stores the status of a lead within a specific campaign.
+model CampaignLead {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+  leadId     String
+  lead       Lead     @relation(fields: [leadId], references: [id])
+  status     LeadStatus @default(PENDING)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  @@unique([campaignId, leadId]) // A lead can only be in a campaign once
+}
+
+enum LeadStatus {
+  PENDING    // Not yet contacted
+  CONTACTED  // First email sent
+  REPLIED    // User replied
+  BOUNCED    // Email failed
+  UNSUBSCRIBED
+}
+
+// This model defines the steps (emails) in a campaign's sequence.
+model SequenceStep {
+  id          String   @id @default(cuid())
+  stepNumber  Int // e.g., 1 for the first email, 2 for the second
+  delayInDays Int // How many days to wait after the previous step (0 for the first one)
+  subject     String
+  body        String // Can contain variables like {{name}}
+  createdAt   DateTime @default(now())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id])
+
+  @@unique([campaignId, stepNumber]) // Each step in a campaign must be unique
+}

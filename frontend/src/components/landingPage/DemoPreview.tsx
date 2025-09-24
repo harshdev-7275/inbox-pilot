@@ -66,20 +66,62 @@ const DemoPreview = () => {
         >
           {/* Tab Navigation */}
           <div className="border-b border-gray-800/50 p-6">
-            <div className="flex space-x-1 bg-gray-900/50 rounded-2xl p-2">
+            <div className="relative w-full flex items-center bg-gray-900/50 rounded-2xl p-2">
+              {/* Sliding background indicator */}
+              <motion.div
+                className="absolute bg-gradient-to-r from-cyan-600 to-purple-600 rounded-xl shadow-lg shadow-cyan-500/25"
+                initial={false}
+                animate={{
+                  x: activeTab * (295 / tabs.length) + '%',
+                  width: 100 / tabs.length + '%',
+                }}
+                transition={{
+                  type: "spring",
+                  stiffness: 300,
+                  damping: 30,
+                }}
+                style={{
+                  height: 'calc(100% - 4px)',
+                  top: '2px',
+                }}
+              />
+              
               {tabs.map((tab, index) => (
-                <button
+                <motion.button
                   key={index}
                   onClick={() => setActiveTab(index)}
-                  className={`flex items-center gap-3 px-6 py-3 rounded-xl font-medium transition-all duration-300 ${
-                    activeTab === index
-                      ? 'bg-gradient-to-r from-cyan-600 to-purple-600 text-white shadow-lg'
-                      : 'text-gray-400 hover:text-white hover:bg-gray-800/50'
-                  }`}
+                  className="relative flex items-center gap-3 px-6 py-3 rounded-xl font-medium transition-all duration-300 z-10"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  animate={{
+                    color: activeTab === index ? '#ffffff' : '#9ca3af',
+                  }}
+                  transition={{ duration: 0.2 }}
                 >
-                  <tab.icon className="w-5 h-5" />
-                  {tab.name}
-                </button>
+                  <motion.div
+                    animate={{
+                      scale: activeTab === index ? 1.1 : 1,
+                      rotate: activeTab === index ? [0, -10, 10, 0] : 0,
+                    }}
+                    transition={{
+                      scale: { duration: 0.2 },
+                      rotate: { duration: 0.4, ease: "easeInOut" }
+                    }}
+                  >
+                    <tab.icon className="w-5 h-5" />
+                  </motion.div>
+                  <span className="relative">
+                    {tab.name}
+                    {activeTab === index && (
+                      <motion.div
+                        className="absolute -bottom-1 left-0 right-0 h-0.5 bg-white rounded-full"
+                        initial={{ scaleX: 0 }}
+                        animate={{ scaleX: 1 }}
+                        transition={{ duration: 0.3, delay: 0.1 }}
+                      />
+                    )}
+                  </span>
+                </motion.button>
               ))}
             </div>
           </div>
@@ -96,7 +138,7 @@ const DemoPreview = () => {
                 {mockData[activeTab].title}
               </h3>
               
-              <div className="grid md:grid-cols-3 gap-6">
+              <div className="grid md:grid-cols-3 gap-6 w-full items-center">
                 {mockData[activeTab].metrics.map((metric, index) => (
                   <motion.div
                     key={index}
